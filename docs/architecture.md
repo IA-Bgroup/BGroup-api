@@ -50,20 +50,29 @@ Cloudflareの`cf-ray`が必要な場合は、プラットフォーム追跡用�
 
 開発環境と本番環境でWorker名、D1、設定値を分離します。本番データをローカルへコピーしません。
 
+## API の組み立て
+
+`src/index.ts` の `createApp()` がリクエスト ID、CORS、エラー処理とルートを構成します。
+`createV1Router()` に登録したルートは `/api/v1` 配下で共通処理を利用できます。
+テストからは `createApp().request(...)` にテスト用の D1 バインディングを渡し、独立したアプリを検証できます。
+
 ## 機能追加時の配置
 
-機能が増えたら、次の単位で分離します。
+[RecTime API の設計](https://github.com/HalNagoyaRecTime/rectime-api/blob/develop/ARCHITECTURE.md) を参考に、
+機能が増えたら HTTP、ユースケース、業務ルール、永続化を分けます。BGroup API では機能ごとに関連ファイルをまとめます。
 
 ```text
-src/
-  features/
-    users/
-      route.ts
-      service.ts
-      repository.ts
-      schema.ts
-  middleware/
-  types/
+src/features/<feature>/
+  route.ts       HTTP入力の検証とレスポンスへの変換
+  service.ts     ユースケースの実行と処理の調整
+  model.ts       フレームワークに依存しない業務ルールと型
+  repository.ts  D1クエリとDB行から業務モデルへの変換
 ```
 
-小規模なうちはルート、業務処理、DB処理の3層を基本にし、不要な抽象化は増やしません。
+1. 入出力とエラーを確認し、機能のルーターを `createV1Router()` で登録する。
+2. ユースケースに SQL が必要なら、`service.ts` に読み書きの契約を定義し、`repository.ts` で実装する。
+   ルートで D1 バインディングを使って実装を組み立て、ユースケースへ渡す。
+3. 業務ルール、HTTP 契約、必要な D1 制約をテストする。DB の変更はマイグレーションを追加する。
+4. `npm run check` で整形、型、テスト、Worker ビルド、空のローカル D1 からの再現を確認する。
+
+実装に必要なファイルから追加します。着手できる範囲は [開発運用](development-workflow.md) を参照してください。

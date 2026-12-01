@@ -10,3 +10,5 @@ export interface Bindings {
 export interface Variables {
   requestId: string;
 }
+
+export type AppEnv = { Bindings: Bindings; Variables: Variables };
