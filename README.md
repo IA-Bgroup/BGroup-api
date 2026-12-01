@@ -47,10 +47,12 @@ npm run dev
 ```bash
 curl http://localhost:8787/health
 curl http://localhost:8787/ready
+curl http://localhost:8787/api/v1
 ```
 
 - `/health`: Worker自体が応答できるか確認
 - `/ready`: D1を含めてリクエストを処理できるか確認
+- `/api/v1`: バージョン付きルーターの応答を確認
 
 ## 日常的に使うコマンド
 

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { HTTPException } from 'hono/http-exception';
-import { app } from '../src/index';
+import { app, createApp } from '../src/index';
 import type { Bindings } from '../src/types/bindings';
 
 function createBindings(overrides: Partial<Bindings> = {}): Bindings {
@@ -15,10 +15,6 @@ function createBindings(overrides: Partial<Bindings> = {}): Bindings {
     ...overrides,
   };
 }
-
-app.get('/test/http-exception', () => {
-  throw new HTTPException(400, { message: 'Invalid request' });
-});
 
 describe('BGroup API', () => {
   it('returns a liveness response', async () => {
@@ -110,8 +106,23 @@ describe('BGroup API', () => {
     expect(body.requestId).toBeTruthy();
   });
 
+  it('mounts the versioned router on a fresh app instance', async () => {
+    const response = await createApp().request('/api/v1', {}, createBindings());
+
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toEqual({
+      version: 'v1',
+      message: 'Add feature routes under /api/v1.',
+    });
+    expect(response.headers.get('X-Request-Id')).toBeTruthy();
+  });
+
   it('preserves the status and response from an HTTPException', async () => {
-    const response = await app.request('/test/http-exception', {}, createBindings());
+    const testApp = createApp();
+    testApp.get('/test/http-exception', () => {
+      throw new HTTPException(400, { message: 'Invalid request' });
+    });
+    const response = await testApp.request('/test/http-exception', {}, createBindings());
 
     expect(response.status).toBe(400);
     await expect(response.text()).resolves.toBe('Invalid request');
